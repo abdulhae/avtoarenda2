@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="uz" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVTO NS — Kelajak Avtoparki | Premium Avto Ijara</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron / Space Grotesk & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        midnight: '#030712',
+                        navy: '#071124',
+                        electric: '#0ea5e9',
+                        royal: '#3b82f6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #030712;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.14) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(37, 99, 235, 0.16) 0%, transparent 45%),
+                linear-gradient(180deg, #030712 0%, #071124 50%, #02050e 100%);
+            color: #f1f5f9;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Jonli orqa fon kanvasi */
+        #cockpit-bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Neon va Glassmorphism effektlari */
+        .neo-glass {
+            background: rgba(7, 17, 36, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(14, 165, 233, 0.18);
+            box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.75);
+        }
+
+        .neo-card {
+            background: linear-gradient(160deg, rgba(11, 24, 52, 0.84) 0%, rgba(4, 10, 24, 0.94) 100%);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+        }
+
+        .neo-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.4), transparent 50%, rgba(59, 130, 246, 0.3));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0.4;
+            transition: opacity 0.35s;
+        }
+
+        .neo-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 45px -12px rgba(14, 165, 233, 0.28);
+        }
+
+        .neo-card:hover::before {
+            opacity: 1;
+        }
+
+        .cyber-btn {
+            background: linear-gradient(90deg, #0284c7 0%, #2563eb 50%, #0ea5e9 100%);
+            background-size: 200% auto;
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.35);
+            transition: all 0.35s ease;
+        }
+
+        .cyber-btn:hover {
+            background-position: right center;
+            box-shadow: 0 0 30px rgba(14, 165, 233, 0.6);
+            transform: translateY(-1px);
+        }
+
+        /* Range slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(15, 34, 74, 0.9);
+            height: 7px;
+            border-radius: 999px;
+            border: 1px solid rgba(14, 165, 233, 0.3);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #0ea5e9;
+            border: 3px solid #030712;
+            box-shadow: 0 0 14px #0ea5e9;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #030712; }
+        ::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0ea5e9; }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-500 selection:text-slate-950">
+
+    <!-- Jonli Paralaks Avto Emblemalar Kanvasi -->
+    <canvas id="cockpit-bg-canvas"></canvas>
+
+    <!-- Toast Bildirishnomalar -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <!-- Yuqori Kokpit Navigatsiya Paneli -->
+    <header class="sticky top-0 z-40 neo-glass border-b border-sky-500/20">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brend Logo -->
+            <div onclick="switchMainView('showroom')" class="flex items-center gap-3 cursor-pointer group">
+                <div class="relative w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-400 to-blue-700 p-[1.5px] shadow-lg shadow-sky-500/30">
+                    <div class="w-full h-full bg-[#030712] rounded-[10px] flex items-center justify-center">
+                        <i class="fa-solid fa-gauge-high text-sky-400 text-lg group-hover:rotate-12 transition-transform"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-display font-bold text-xl sm:text-2xl tracking-wider text-white">AVTO <span class="text-sky-400">NS</span></span>
+                        <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded bg-sky-500/15 text-sky-300 border border-sky-400/30">2.0</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 tracking-[0.2em] uppercase -mt-0.5">Kelajak Avtoparki</p>
+                </div>
+            </div>
+
+            <!-- Markaziy tezkor aloqa va ish vaqti -->
+            <div class="hidden lg:flex items-center gap-6 text-xs text-slate-300">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-sky-950/50 border border-sky-500/20">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Toshkent bo'ylab 24/7 yetkazib berish</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-headset text-sky-400"></i>
+                    <span class="font-semibold text-white">+998 (71) 200-77-NS</span>
+                </div>
+            </div>
+
+            <!-- O'ng tugmalar -->
+            <div class="flex items-center gap-2.5">
+                <button id="btn-view-showroom" onclick="switchMainView('showroom')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-car-side"></i>
+                    <span class="hidden sm:inline">Avtopark</span>
+                </button>
+                <button id="btn-view-gmail" onclick="switchMainView('admin')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/90 hover:bg-sky-500/15 text-slate-200 hover:text-sky-300 border border-sky-500/25 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-envelope text-sky-400"></i>
+                    <span id="gmail-nav-label">Gmail ulash</span>
+                    <span id="nav-orders-count" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-sky-500 text-slate-950">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== SHOWROOM (ASOSIY MIJOZ QISMI) ==================== -->
+    <div id="showroom-view" class="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- CHAP KOKPIT PANELI (Tezkor Kalkulyator va Toifalar) -->
+            <aside class="lg:col-span-3 space-y-5 lg:sticky lg:top-22">
+                <!-- Tezkor Ijara Kalkulyatori -->
+                <div class="neo-glass rounded-3xl p-5 border border-sky-400/25">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-display font-bold text-base text-white flex items-center gap-2">
+                            <i class="fa-solid fa-calculator text-sky-400"></i>
+                            Tezkor Kalkulyator
+                        </h2>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">-20% gacha</span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-slate-400">Ijara muddati:</span>
+                                <span id="sidebar-days-val" class="font-bold text-sky-400">5 kun</span>
+                            </div>
+                            <input type="range" id="sidebar-days-slider" min="1" max="30" value="5" oninput="updateSidebarCalc()" class="w-full">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                <span>1 kun</span>
+                                <span>7 kun (-10%)</span>
+                                <span>15 kun (-15%)</span>
+                                <span>30 kun (-20%)</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1.5">Toifa bo'yicha o'rtacha narx:</label>
+                            <select id="sidebar-cat-select" onchange="updateSidebarCalc()" class="w-full px-3 py-2 rounded-xl bg-[#040a18] border border-sky-500/30 text-xs text-white focus:outline-none focus:border-sky-400">
+                                <option value="380000">Ekonom (380 000 so'm/kun)</option>
+                                <option value="820000" selected>Biznes (820 000 so'm/kun)</option>
+                                <option value="950000">SUV / Krossover (950 000 so'm/kun)</option>
+                                <option value="2400000">Sport / Premium (2 400 000 so'm/kun)</option>
+                            </select>
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-[#030712]/90 border border-sky-500/20 flex items-center justify-between">
+                            <div>
+                                <span class="text-[11px] text-slate-400 block">Taxminiy jami:</span>
+                                <span id="sidebar-discount-tag" class="text-[10px] text-emerald-400 font-semibold hidden">Chegirma bilan</span>
+                            </div>
+                            <span id="sidebar-total-price" class="font-display font-bold text-base text-sky-400">4 100 000 so'm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toifalar menyusi -->
+                <div class="neo-glass rounded-3xl p-5">
+                    <h3 class="font-display font-bold text-sm uppercase tracking-wider text-slate-300 mb-3">Avtopark Toifalari</h3>
+                    <div class="space-y-1.5" id="sidebar-categories">
+                        <button onclick="selectCategory('Barchasi')" data-cat="Barchasi" class="side-cat-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md">
+                            <span><i class="fa-solid fa-layer-group mr-2"></i>Barcha mashinalar</span>
+                            <span id="count-all" class="px-2 py-0.5 rounded-md bg-black/30 text-[11px]">14</span>
+                        </button>
+                        <button onclick="selectCategory('Ekonom')" data-cat="Ekonom" class="side-cat-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-sky-500/10 transition">
+                            <span><i class="fa-solid fa-car mr-2 text-sky-400"></i>Ekonom</span>
+                            <span id="count-ekonom" class="text-slate-400">0</span>
+                        </button>
+                        <button onclick="selectCategory('Biznes')" data-cat="Biznes" class="side-cat-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-sky-500/10 transition">
+                            <span><i class="fa-solid fa-briefcase mr-2 text-sky-400"></i>Biznes</span>
+                            <span id="count-biznes" class="text-slate-400">0</span>
+                        </button>
+                        <button onclick="selectCategory('SUV / Krossover')" data-cat="SUV / Krossover" class="side-cat-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-sky-500/10 transition">
+                            <span><i class="fa-solid fa-truck-monster mr-2 text-sky-400"></i>SUV / Krossover</span>
+                            <span id="count-suv" class="text-slate-400">0</span>
+                        </button>
+                        <button onclick="selectCategory('Sport / Premium')" data-cat="Sport / Premium" class="side-cat-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-sky-500/10 transition">
+                            <span><i class="fa-solid fa-bolt mr-2 text-sky-400"></i>Sport / Premium</span>
+                            <span id="count-sport" class="text-slate-400">0</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- O'NG ASOSIY SHOWROOM HUDUDI -->
+            <main class="lg:col-span-9 space-y-6">
+                <!-- Futuristik Hero Banner -->
+                <section class="neo-glass rounded-3xl p-6 sm:p-8 relative overflow-hidden border border-sky-400/25">
+                    <div class="absolute right-0 top-0 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+                        <div class="space-y-3 max-w-2xl">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-semibold">
+                                <i class="fa-solid fa-sparkles"></i>
+                                AVTO NS — Kelajak Avtoparki
+                            </div>
+                            <h1 class="font-display text-2xl sm:text-4xl font-bold text-white leading-tight">
+                                Tezlik, qulaylik va hashamat — <span class="bg-gradient-to-r from-sky-400 to-blue-500 bg-clip-text text-transparent">bir tugma masofasida</span>
+                            </h1>
+                            <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                                Barcha avtomobillar texnik ko'rikdan o'tgan, to'liq KASKO sug'urtalangan va toza holda topshiriladi. O'zingizga yoqqan modelni tanlang va kunlar sonini belgilang.
+                            </p>
+                        </div>
+
+                        <!-- Tezkor ko'rsatkichlar -->
+                        <div class="grid grid-cols-3 md:grid-cols-1 gap-2.5 shrink-0">
+                            <div class="px-4 py-2.5 rounded-2xl bg-[#030712]/80 border border-sky-500/20 flex items-center gap-3">
+                                <i class="fa-solid fa-shield-halved text-sky-400 text-lg"></i>
+                                <div>
+                                    <div class="text-xs font-bold text-white">100% KASKO</div>
+                                    <div class="text-[10px] text-slate-400">To'liq sug'urta</div>
+                                </div>
+                            </div>
+                            <div class="px-4 py-2.5 rounded-2xl bg-[#030712]/80 border border-sky-500/20 flex items-center gap-3">
+                                <i class="fa-solid fa-bolt text-amber-400 text-lg"></i>
+                                <div>
+                                    <div class="text-xs font-bold text-white">5 Daqiqada</div>
+                                    <div class="text-[10px] text-slate-400">Tez rasmiylashtirish</div>
+                                </div>
+                            </div>
+                            <div class="px-4 py-2.5 rounded-2xl bg-[#030712]/80 border border-sky-500/20 flex items-center gap-3">
+                                <i class="fa-solid fa-user-tie text-emerald-400 text-lg"></i>
+                                <div>
+                                    <div class="text-xs font-bold text-white">Haydovchi bilan</div>
+                                    <div class="text-[10px] text-slate-400">Ixtiyoriy xizmat</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Qidiruv va Saralash satri -->
+                <div class="neo-glass rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="relative w-full sm:w-80">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-400 text-xs"></i>
+                        <input type="text" id="catalog-search" oninput="renderShowroomCars()" placeholder="Model yoki brend nomi (masalan: BMW, Malibu)..."
+                            class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#030712] border border-sky-500/25 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                    </div>
+
+                    <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                        <span id="showing-count-text" class="text-xs text-slate-400">14 ta avtomobil</span>
+                        <select id="catalog-sort" onchange="renderShowroomCars()" class="px-3.5 py-2.5 rounded-xl bg-[#030712] border border-sky-500/25 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-sky-400">
+                            <option value="featured">Tavsiya etilgan</option>
+                            <option value="price-low">Narx: Arzondan qimmatga</option>
+                            <option value="price-high">Narx: Qimmatdan arzonga</option>
+                            <option value="hp-high">Quvvat: Eng kuchlilari (HP)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Avtomobillar Kartochkalari Grid -->
+                <div id="showroom-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <!-- JS orqali dinamik chiziladi -->
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN PANEL (FAQAT RUDAALMAZYJ / 1234 BILAN OCHILADI) ==================== -->
+    <section id="admin-dashboard-view" class="hidden relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Admin Header -->
+        <div class="neo-glass rounded-3xl p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-sky-400/30">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 text-xl">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display text-xl sm:text-2xl font-bold text-white">AVTO NS — Boshqaruv Markazi</h1>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">rudaalmazyj@gmail.com</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">Buyurtmalar holatini boshqaring, avtoparkni tahrirlang yoki yangi avtomobil qo'shing</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button onclick="switchMainView('showroom')" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 transition">
+                    <i class="fa-solid fa-arrow-left mr-1.5"></i>Saytga qaytish
+                </button>
+                <button onclick="adminLogout()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/35 transition">
+                    <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Chiqish
+                </button>
+            </div>
+        </div>
+
+        <!-- 4 ta Statistika Kartochkasi -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="neo-glass rounded-2xl p-5 border-l-4 border-l-sky-400">
+                <span class="text-xs text-slate-400 uppercase font-bold">Jami Buyurtmalar</span>
+                <div class="flex items-center justify-between mt-2">
+                    <span id="adm-stat-orders" class="font-display text-3xl font-bold text-white">0</span>
+                    <i class="fa-solid fa-file-signature text-sky-400 text-xl"></i>
+                </div>
+            </div>
+            <div class="neo-glass rounded-2xl p-5 border-l-4 border-l-amber-400">
+                <span class="text-xs text-slate-400 uppercase font-bold">Faol / Yangi Ijaralar</span>
+                <div class="flex items-center justify-between mt-2">
+                    <span id="adm-stat-active" class="font-display text-3xl font-bold text-amber-400">0</span>
+                    <i class="fa-solid fa-key text-amber-400 text-xl"></i>
+                </div>
+            </div>
+            <div class="neo-glass rounded-2xl p-5 border-l-4 border-l-emerald-400">
+                <span class="text-xs text-slate-400 uppercase font-bold">Umumiy Daromad</span>
+                <div class="flex items-center justify-between mt-2">
+                    <span id="adm-stat-revenue" class="font-display text-xl sm:text-2xl font-bold text-emerald-400">0 so'm</span>
+                    <i class="fa-solid fa-sack-dollar text-emerald-400 text-xl"></i>
+                </div>
+            </div>
+            <div class="neo-glass rounded-2xl p-5 border-l-4 border-l-blue-500">
+                <span class="text-xs text-slate-400 uppercase font-bold">Avtoparkdagi Mashinalar</span>
+                <div class="flex items-center justify-between mt-2">
+                    <span id="adm-stat-cars" class="font-display text-3xl font-bold text-blue-400">0</span>
+                    <i class="fa-solid fa-car text-blue-400 text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Ichki Tablar -->
+        <div class="flex flex-wrap gap-2.5 mb-6">
+            <button id="adm-tab-orders" onclick="switchAdminSection('orders')" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 text-slate-950 transition">
+                <i class="fa-solid fa-list-check mr-2"></i>Buyurtmalar Ro'yxati
+            </button>
+            <button id="adm-tab-fleet" onclick="switchAdminSection('fleet')" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-slate-300 hover:text-white border border-sky-500/25 transition">
+                <i class="fa-solid fa-car-on mr-2"></i>Avtopark Boshqaruvi
+            </button>
+        </div>
+
+        <!-- 1-BO'LIM: BUYURTMALAR RO'YXATI -->
+        <div id="adm-section-orders" class="neo-glass rounded-3xl overflow-hidden">
+            <div class="p-5 border-b border-sky-500/20 flex items-center justify-between">
+                <h2 class="font-display font-bold text-lg text-white">Barcha Ijara Buyurtmalari</h2>
+                <span class="text-xs text-slate-400">Holatni o'zgartirish uchun tugmalardan foydalaning</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#030712]/80 text-[11px] uppercase tracking-wider text-slate-400 border-b border-sky-500/20">
+                            <th class="py-3.5 px-4">Mijoz</th>
+                            <th class="py-3.5 px-4">Avtomobil</th>
+                            <th class="py-3.5 px-4">Sana va Muddat</th>
+                            <th class="py-3.5 px-4">Haydovchi</th>
+                            <th class="py-3.5 px-4">Umumiy Summa</th>
+                            <th class="py-3.5 px-4">Holat</th>
+                            <th class="py-3.5 px-4 text-right">Boshqarish</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adm-orders-table" class="divide-y divide-sky-500/10 text-xs sm:text-sm">
+                        <!-- JS orqali to'ldiriladi -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2-BO'LIM: AVTOPARK BOSHQARUVI (QO'SHISH / TAHRIRLASH / O'CHIRISH) -->
+        <div id="adm-section-fleet" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Mashina qo'shish / tahrirlash formasi -->
+            <div class="lg:col-span-4 neo-glass rounded-3xl p-6 h-fit">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 id="fleet-form-title" class="font-display font-bold text-lg text-white flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-sky-400"></i>
+                        Yangi mashina qo'shish
+                    </h3>
+                    <button type="button" id="cancel-edit-btn" onclick="resetFleetForm()" class="hidden text-xs text-rose-400 hover:underline">Bekor qilish</button>
+                </div>
+
+                <form id="fleet-form" onsubmit="saveCarFromAdmin(event)" class="space-y-3.5">
+                    <input type="hidden" id="edit-car-id" value="">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Avtomobil nomi va modeli *</label>
+                        <input type="text" id="f-car-name" required placeholder="Masalan: BMW M5 Competition"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#030712] border border-sky-500/30 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Toifa *</label>
+                            <select id="f-car-cat" class="w-full px-3 py-2.5 rounded-xl bg-[#030712] border border-sky-500/30 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400">
+                                <option value="Ekonom">Ekonom</option>
+                                <option value="Biznes">Biznes</option>
+                                <option value="SUV / Krossover">SUV / Krossover</option>
+                                <option value="Sport / Premium">Sport / Premium</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Kunlik narx (so'm) *</label>
+                            <input type="number" id="f-car-price" required min="100000" step="10000" placeholder="850000"
+                                class="w-full px-3 py-2.5 rounded-xl bg-[#030712] border border-sky-500/30 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Ot kuchi (HP)</label>
+                            <input type="number" id="f-car-hp" value="250" min="70" max="1500"
+                                class="w-full px-3 py-2 rounded-xl bg-[#030712] border border-sky-500/30 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Uzatma</label>
+                            <select id="f-car-trans" class="w-full px-2.5 py-2 rounded-xl bg-[#030712] border border-sky-500/30 text-xs text-white focus:outline-none focus:border-sky-400">
+                                <option value="Avtomat">Avtomat</option>
+                                <option value="Robot">Robot</option>
+                                <option value="Mexanika">Mexanika</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Yoqilg'i</label>
+                            <select id="f-car-fuel" class="w-full px-2.5 py-2 rounded-xl bg-[#030712] border border-sky-500/30 text-xs text-white focus:outline-none focus:border-sky-400">
+                                <option value="Benzin">Benzin</option>
+                                <option value="Elektro">Elektro</option>
+                                <option value="Gibrid">Gibrid</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">O'rindiqlar</label>
+                            <input type="number" id="f-car-seats" value="5" min="2" max="9"
+                                class="w-full px-3 py-2 rounded-xl bg-[#030712] border border-sky-500/30 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Yili</label>
+                            <input type="number" id="f-car-year" value="2024" min="2015" max="2026"
+                                class="w-full px-3 py-2 rounded-xl bg-[#030712] border border-sky-500/30 text-xs text-white focus:outline-none focus:border-sky-400">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Rasm havolasi (URL)</label>
+                        <input type="url" id="f-car-img" placeholder="https://images.unsplash.com/..."
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#030712] border border-sky-500/30 text-xs text-white focus:outline-none focus:border-sky-400">
+                    </div>
+
+                    <button type="submit" id="fleet-submit-btn" class="w-full cyber-btn py-3 rounded-xl font-bold text-white text-xs sm:text-sm">
+                        <i class="fa-solid fa-check mr-1.5"></i>Avtoparkka saqlash
+                    </button>
+                </form>
+            </div>
+
+            <!-- Mavjud mashinalar jadvali -->
+            <div class="lg:col-span-8 neo-glass rounded-3xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-bold text-lg text-white">Avtoparkdagi barcha avtomobillar</h3>
+                    <button onclick="restoreDefaultFleet()" class="text-xs text-sky-400 hover:underline">
+                        <i class="fa-solid fa-rotate mr-1"></i>Boshlang'ich ro'yxatni tiklash
+                    </button>
+                </div>
+                <div id="adm-fleet-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 max-h-[600px] overflow-y-auto pr-1">
+                    <!-- JS orqali chiziladi -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== IJARAGA OLISH MODALI ==================== -->
+    <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+        <div class="neo-glass w-full max-w-xl rounded-3xl border border-sky-400/35 overflow-hidden shadow-2xl">
+            <!-- Modal Tepasi -->
+            <div class="relative h-44 bg-slate-950">
+                <img id="bm-img" src="" alt="Car" class="w-full h-full object-cover opacity-85">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#071124] via-[#071124]/40 to-transparent"></div>
+                <button onclick="closeBookingModal()" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="absolute bottom-3.5 left-6 right-6 flex items-end justify-between">
+                    <div>
+                        <span id="bm-cat" class="px-2.5 py-0.5 rounded bg-sky-500 text-slate-950 text-[10px] font-extrabold uppercase">Biznes</span>
+                        <h3 id="bm-name" class="font-display text-xl sm:text-2xl font-bold text-white mt-1">Avtomobil nomi</h3>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[11px] text-slate-300 block">Kunlik tarif</span>
+                        <span id="bm-daily" class="font-display text-lg font-bold text-sky-400">0 so'm</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Formasi -->
+            <form id="booking-form" onsubmit="confirmBooking(event)" class="p-6 space-y-4">
+                <!-- Kun tanlash bloki -->
+                <div class="p-4 rounded-2xl bg-[#030712]/90 border border-sky-500/25 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-days text-sky-400"></i>
+                            Ijara muddati (1 - 30 kun)
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="adjustModalDays(-1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-sky-500 hover:text-slate-950 font-bold text-white transition">-</button>
+                            <span id="bm-days-label" class="w-16 text-center font-display font-bold text-base text-sky-400">3 kun</span>
+                            <button type="button" onclick="adjustModalDays(1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-sky-500 hover:text-slate-950 font-bold text-white transition">+</button>
+                        </div>
+                    </div>
+
+                    <input type="range" id="bm-days-slider" min="1" max="30" value="3" oninput="setModalDays(parseInt(this.value))" class="w-full">
+
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setModalDays(1)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-sky-500/20 text-slate-300 border border-sky-500/20">1 kun</button>
+                        <button type="button" onclick="setModalDays(3)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-sky-500/20 text-slate-300 border border-sky-500/20">3 kun</button>
+                        <button type="button" onclick="setModalDays(7)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-sky-500/20 text-sky-300 border border-sky-400/30">7 kun (-10%)</button>
+                        <button type="button" onclick="setModalDays(15)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-sky-500/20 text-sky-300 border border-sky-400/30">15 kun (-15%)</button>
+                        <button type="button" onclick="setModalDays(30)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-sky-500/20 text-sky-300 border border-sky-400/30">30 kun (-20%)</button>
+                    </div>
+                </div>
+
+                <!-- Haydovchi tanlovi -->
+                <div class="grid grid-cols-2 gap-3">
+                    <label onclick="setDriverOption(false)" id="opt-no-driver" class="cursor-pointer p-3 rounded-xl bg-sky-500/15 border border-sky-400 text-xs flex items-center gap-2.5 transition">
+                        <i class="fa-solid fa-steering-wheel text-sky-400 text-base"></i>
+                        <div>
+                            <div class="font-bold text-white">Haydovchisiz</div>
+                            <div class="text-[10px] text-slate-400">O'zingiz boshqarasiz</div>
+                        </div>
+                    </label>
+                    <label onclick="setDriverOption(true)" id="opt-with-driver" class="cursor-pointer p-3 rounded-xl bg-[#030712] border border-sky-500/20 text-xs flex items-center gap-2.5 transition">
+                        <i class="fa-solid fa-user-tie text-slate-400 text-base"></i>
+                        <div>
+                            <div class="font-bold text-white">Haydovchi bilan</div>
+                            <div class="text-[10px] text-sky-400">+250 000 so'm/kun</div>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Mijoz ma'lumotlari -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Ism va familiyangiz *</label>
+                        <input type="text" id="bm-cust-name" required placeholder="Jamshid Rahimov"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#030712] border border-sky-500/30 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Telefon raqam *</label>
+                        <input type="tel" id="bm-cust-phone" required placeholder="+998 90 123 45 67"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-[#030712] border border-sky-500/30 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Olib ketish sanasi *</label>
+                    <input type="date" id="bm-date" required
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#030712] border border-sky-500/30 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400">
+                </div>
+
+                <!-- Yakuniy Narx -->
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-blue-950/90 to-sky-950/80 border border-sky-400/35 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-slate-300 block">Jami to'lov summasi:</span>
+                        <span id="bm-discount-info" class="hidden text-[11px] font-bold text-emerald-400">Chegirma qo'llanildi!</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="bm-old-price" class="hidden text-xs text-slate-400 line-through block">0 so'm</span>
+                        <span id="bm-final-price" class="font-display text-xl sm:text-2xl font-bold text-white">0 so'm</span>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 pt-1">
+                    <button type="button" onclick="closeBookingModal()" class="w-1/3 py-3 rounded-xl font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm transition">Bekor qilish</button>
+                    <button type="submit" class="w-2/3 cyber-btn py-3 rounded-xl font-bold text-white text-xs sm:text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-circle"></i>Buyurtma berish
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== GMAIL ULASH / ADMIN KIRISH MODALI ==================== -->
+    <div id="gmail-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+        <div class="neo-glass w-full max-w-md rounded-3xl border border-sky-400/35 p-6 sm:p-8 shadow-2xl">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-400 text-lg">
+                        <i class="fa-solid fa-envelope-open-text"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-xl font-bold text-white">Gmail ulash</h3>
+                        <p class="text-xs text-slate-400">Boshqaruv paneliga kirish uchun tasdiqlang</p>
+                    </div>
+                </div>
+                <button onclick="closeGmailModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="gmail-auth-form" onsubmit="verifyGmailAdmin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Gmail manzili *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-at absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-400 text-sm"></i>
+                        <input type="text" id="auth-gmail-input" required placeholder="rudaalmazyj"
+                            class="w-full pl-10 pr-4 py-3 rounded-xl bg-[#030712] border border-sky-500/30 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Maxfiy kirish kodi *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-400 text-sm"></i>
+                        <input type="password" id="auth-code-input" required placeholder="••••"
+                            class="w-full pl-10 pr-4 py-3 rounded-xl bg-[#030712] border border-sky-500/30 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                    </div>
+                </div>
+
+                <div id="auth-error-msg" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+                    <span>Gmail yoki maxfiy kod noto'g'ri kiritildi!</span>
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeGmailModal()" class="w-1/3 py-3 rounded-xl font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm transition">Bekor qilish</button>
+                    <button type="submit" class="w-2/3 cyber-btn py-3 rounded-xl font-bold text-white text-xs sm:text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-link"></i>Ulash va kirish
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-sky-500/15 bg-[#02050e]/90 mt-14 py-6">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-gauge-high text-sky-400"></i>
+                <span class="font-display font-bold text-white">AVTO NS</span> — Futuristik Avto Ijara Platformasi &copy; 2026
+            </div>
+            <div>Toshkent sh., Amir Temur shoh ko'chasi • 24/7 Xizmat</div>
+        </div>
+    </footer>
+
+    <script>
+        // ==================== 1. JONLI PARALAKS AVTO EMBLEMALARI VA DETALLARI ====================
+        (function initCockpitBackground() {
+            const canvas = document.getElementById('cockpit-bg-canvas');
+            const ctx = canvas.getContext('2d');
+            let w, h;
+            let mouseX = 0, mouseY = 0;
+            let targetMouseX = 0, targetMouseY = 0;
+
+            function resize() {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            window.addEventListener('mousemove', (e) => {
+                targetMouseX = (e.clientX / w - 0.5) * 40;
+                targetMouseY = (e.clientY / h - 0.5) * 40;
+            });
+
+            const shapes = ['bmw', 'mercedes', 'audi', 'porsche', 'tesla', 'toyota', 'chevrolet', 'lambo', 'brake', 'piston', 'steering', 'speedo'];
+            const items = [];
+            const total = Math.min(38, Math.floor((w * h) / 28000));
+
+            for (let i = 0; i < total; i++) {
+                items.push({
+                    x: Math.random() * w,
+                    y: Math.random() * h,
+                    size: 16 + Math.random() * 24,
+                    depth: 0.4 + Math.random() * 1.2, // paralaks qatlami
+                    vx: (Math.random() - 0.5) * 0.4,
+                    vy: -(0.18 + Math.random() * 0.42),
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.01,
+                    alpha: 0.06 + Math.random() * 0.11,
+                    type: shapes[i % shapes.length],
+                    color: i % 2 === 0 ? '#0ea5e9' : '#3b82f6'
+                });
+            }
+
+            function drawShape(item) {
+                const px = item.x + mouseX * item.depth;
+                const py = item.y + mouseY * item.depth;
+                const r = item.size / 2;
+
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(item.rot);
+                ctx.strokeStyle = item.color;
+                ctx.fillStyle = item.color;
+                ctx.globalAlpha = item.alpha;
+                ctx.lineWidth = 1.4;
+
+                switch (item.type) {
+                    case 'bmw':
+                        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r * 0.72, 0, Math.PI / 2); ctx.fill();
+                        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r * 0.72, Math.PI, Math.PI * 1.5); ctx.fill();
+                        break;
+                    case 'mercedes':
+                        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+                        for (let k = 0; k < 3; k++) {
+                            const a = (k * Math.PI * 2) / 3 - Math.PI / 2;
+                            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.stroke();
+                        }
+                        break;
+                    case 'audi':
+                        const sr = r * 0.38;
+                        for (let k = -1.5; k <= 1.5; k++) {
+                            ctx.beginPath(); ctx.arc(k * sr * 1.25, 0, sr, 0, Math.PI * 2); ctx.stroke();
+                        }
+                        break;
+                    case 'porsche':
+                    case 'lambo':
+                        ctx.beginPath();
+                        ctx.moveTo(-r * 0.65, -r * 0.8);
+                        ctx.lineTo(r * 0.65, -r * 0.8);
+                        ctx.lineTo(r * 0.55, r * 0.25);
+                        ctx.lineTo(0, r * 0.95);
+                        ctx.lineTo(-r * 0.55, r * 0.25);
+                        ctx.closePath();
+                        ctx.stroke();
+                        break;
+                    case 'tesla':
+                        ctx.beginPath();
+                        ctx.moveTo(-r * 0.7, -r * 0.5);
+                        ctx.quadraticCurveTo(0, -r * 0.8, r * 0.7, -r * 0.5);
+                        ctx.moveTo(0, -r * 0.55);
+                        ctx.lineTo(0, r * 0.85);
+                        ctx.stroke();
+                        break;
+                    case 'toyota':
+                        ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.65, 0, 0, Math.PI * 2); ctx.stroke();
+                        ctx.beginPath(); ctx.ellipse(0, -r * 0.15, r * 0.6, r * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+                        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.25, r * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+                        break;
+                    case 'chevrolet':
+                        ctx.beginPath();
+                        ctx.moveTo(-r * 0.9, -r * 0.22); ctx.lineTo(-r * 0.3, -r * 0.22); ctx.lineTo(-r * 0.3, -r * 0.45);
+                        ctx.lineTo(r * 0.3, -r * 0.45); ctx.lineTo(r * 0.3, -r * 0.22); ctx.lineTo(r * 0.9, -r * 0.22);
+                        ctx.lineTo(r * 0.8, r * 0.22); ctx.lineTo(r * 0.3, r * 0.22); ctx.lineTo(r * 0.3, r * 0.45);
+                        ctx.lineTo(-r * 0.3, r * 0.45); ctx.lineTo(-r * 0.3, r * 0.22); ctx.lineTo(-r * 0.8, r * 0.22);
+                        ctx.closePath(); ctx.stroke();
+                        break;
+                    case 'brake':
+                        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+                        ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2); ctx.stroke();
+                        ctx.beginPath(); ctx.arc(0, 0, r * 0.72, -0.5, 0.9); ctx.lineWidth = 3; ctx.stroke();
+                        break;
+                    case 'piston':
+                        ctx.strokeRect(-r * 0.5, -r * 0.75, r, r * 0.7);
+                        ctx.beginPath(); ctx.moveTo(0, -r * 0.05); ctx.lineTo(0, r * 0.85); ctx.stroke();
+                        ctx.beginPath(); ctx.arc(0, r * 0.85, r * 0.22, 0, Math.PI * 2); ctx.stroke();
+                        break;
+                    case 'steering':
+                        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+                        ctx.beginPath(); ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(0, 0); ctx.lineTo(0, r); ctx.stroke();
+                        break;
+                    default:
+                        ctx.beginPath(); ctx.arc(0, 0, r, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.65, -r * 0.45); ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            function loop() {
+                ctx.clearRect(0, 0, w, h);
+                mouseX += (targetMouseX - mouseX) * 0.06;
+                mouseY += (targetMouseY - mouseY) * 0.06;
+
+                for (const item of items) {
+                    item.x += item.vx;
+                    item.y += item.vy;
+                    item.rot += item.vRot;
+
+                    if (item.y < -50) { item.y = h + 50; item.x = Math.random() * w; }
+                    if (item.x < -50) item.x = w + 50;
+                    if (item.x > w + 50) item.x = -50;
+
+                    drawShape(item);
+                }
+                requestAnimationFrame(loop);
+            }
+            loop();
+        })();
+
+        // ==================== 2. AVTOPARK VA BUYURTMALAR BAZASI ====================
+        const INITIAL_FLEET = [
+            { id: 1, name: "Chevrolet Malibu 2 Premier", category: "Biznes", price: 780000, hp: 253, trans: "Avtomat", fuel: "Benzin", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=900&q=80" },
+            { id: 2, name: "Chevrolet Tracker RS", category: "SUV / Krossover", price: 540000, hp: 132, trans: "Avtomat", fuel: "Benzin", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=900&q=80" },
+            { id: 3, name: "Hyundai Sonata N-Line", category: "Biznes", price: 850000, hp: 290, trans: "Robot", fuel: "Benzin", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1619767886558-efdc259cde1a?auto=format&fit=crop&w=900&q=80" },
+            { id: 4, name: "Kia K5 GT-Line", category: "Biznes", price: 820000, hp: 194, trans: "Avtomat", fuel: "Benzin", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1609521263047-f8f205293f24?auto=format&fit=crop&w=900&q=80" },
+            { id: 5, name: "Toyota Camry 75 Prestige", category: "Biznes", price: 920000, hp: 249, trans: "Avtomat", fuel: "Gibrid", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=900&q=80" },
+            { id: 6, name: "BMW M5 Competition", category: "Sport / Premium", price: 2500000, hp: 625, trans: "Avtomat", fuel: "Benzin", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=900&q=80" },
+            { id: 7, name: "Mercedes-Benz G63 AMG", category: "SUV / Krossover", price: 3200000, hp: 585, trans: "Avtomat", fuel: "Benzin", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1520031441872-265e4ff70366?auto=format&fit=crop&w=900&q=80" },
+            { id: 8, name: "Mercedes-Benz E300 AMG", category: "Sport / Premium", price: 2100000, hp: 258, trans: "Avtomat", fuel: "Gibrid", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=900&q=80" },
+            { id: 9, name: "Porsche Taycan Turbo S", category: "Sport / Premium", price: 2950000, hp: 761, trans: "Avtomat", fuel: "Elektro", seats: 4, year: 2025, available: true, image: "https://images.unsplash.com/photo-1614200187524-dc4b892acf16?auto=format&fit=crop&w=900&q=80" },
+            { id: 10, name: "Audi RS7 Sportback", category: "Sport / Premium", price: 2700000, hp: 600, trans: "Avtomat", fuel: "Benzin", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?auto=format&fit=crop&w=900&q=80" },
+            { id: 11, name: "Tesla Model S Plaid", category: "Sport / Premium", price: 2300000, hp: 1020, trans: "Avtomat", fuel: "Elektro", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=900&q=80" },
+            { id: 12, name: "Chevrolet Onix Premier", category: "Ekonom", price: 410000, hp: 132, trans: "Avtomat", fuel: "Benzin", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=900&q=80" },
+            { id: 13, name: "Chevrolet Cobalt Midnight", category: "Ekonom", price: 340000, hp: 106, trans: "Avtomat", fuel: "Benzin", seats: 5, year: 2024, available: true, image: "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=900&q=80" },
+            { id: 14, name: "Chevrolet Tahoe RST", category: "SUV / Krossover", price: 1850000, hp: 420, trans: "Avtomat", fuel: "Benzin", seats: 7, year: 2024, available: true, image: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=900&q=80" }
+        ];
+
+        let fleet = JSON.parse(localStorage.getItem('avtons_v2_fleet')) || [...INITIAL_FLEET];
+        let bookings = JSON.parse(localStorage.getItem('avtons_v2_bookings')) || [
+            {
+                id: 5001,
+                customerName: "Bekzod Tursunov",
+                customerPhone: "+998 93 555 12 34",
+                carId: 6,
+                carName: "BMW M5 Competition",
+                days: 3,
+                withDriver: false,
+                pickupDate: "2026-12-20",
+                totalPrice: 7500000,
+                status: "Tasdiqlangan"
+            }
+        ];
+
+        let activeCategory = 'Barchasi';
+        let activeBookingCar = null;
+        let modalDays = 3;
+        let modalWithDriver = false;
+        let isAdminLoggedIn = sessionStorage.getItem('avtons_v2_admin') === 'true';
+
+        function syncStorage() {
+            localStorage.setItem('avtons_v2_fleet', JSON.stringify(fleet));
+            localStorage.setItem('avtons_v2_bookings', JSON.stringify(bookings));
+            updateCountsAndStats();
+        }
+
+        function formatUZS(amount) {
+            return Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
+        }
+
+        // ==================== 3. CHAP KALKULYATOR VA KATEGORIYALAR ====================
+        function updateSidebarCalc() {
+            const days = parseInt(document.getElementById('sidebar-days-slider').value, 10);
+            const rate = parseInt(document.getElementById('sidebar-cat-select').value, 10);
+            document.getElementById('sidebar-days-val').textContent = days + " kun";
+
+            let disc = 0;
+            if (days >= 30) disc = 0.20;
+            else if (days >= 15) disc = 0.15;
+            else if (days >= 7) disc = 0.10;
+
+            const total = days * rate * (1 - disc);
+            const discTag = document.getElementById('sidebar-discount-tag');
+            if (disc > 0) {
+                discTag.textContent = `-${Math.round(disc * 100)}% chegirma qo'llanildi`;
+                discTag.classList.remove('hidden');
+            } else {
+                discTag.classList.add('hidden');
+            }
+            document.getElementById('sidebar-total-price').textContent = formatUZS(total);
+        }
+
+        function selectCategory(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.side-cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = "side-cat-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md";
+                } else {
+                    btn.className = "side-cat-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-sky-500/10 transition";
+                }
+            });
+            renderShowroomCars();
+        }
+
+        // ==================== 4. AVTOMOBIL KARTOCHKALARI ====================
+        function renderShowroomCars() {
+            const grid = document.getElementById('showroom-grid');
+            const query = document.getElementById('catalog-search').value.toLowerCase().trim();
+            const sortBy = document.getElementById('catalog-sort').value;
+
+            let list = fleet.filter(car => {
+                const matchCat = activeCategory === 'Barchasi' || car.category === activeCategory;
+                const matchQ = car.name.toLowerCase().includes(query) || car.category.toLowerCase().includes(query);
+                return matchCat && matchQ;
+            });
+
+            if (sortBy === 'price-low') list.sort((a, b) => a.price - b.price);
+            if (sortBy === 'price-high') list.sort((a, b) => b.price - a.price);
+            if (sortBy === 'hp-high') list.sort((a, b) => (b.hp || 0) - (a.hp || 0));
+
+            document.getElementById('showing-count-text').textContent = `${list.length} ta avtomobil topildi`;
+
+            if (list.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full neo-glass rounded-3xl p-12 text-center">
+                        <i class="fa-solid fa-car-rear text-4xl text-sky-400/50 mb-3"></i>
+                        <h3 class="font-display text-lg font-bold text-white">Avtomobil topilmadi</h3>
+                        <p class="text-xs text-slate-400 mt-1">Qidiruv so'zini o'zgartiring yoki boshqa toifani tanlang.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = list.map(car => `
+                <article class="neo-card rounded-3xl overflow-hidden flex flex-col justify-between group">
+                    <div>
+                        <div class="relative h-48 bg-slate-950 overflow-hidden">
+                            <img src="${car.image}" alt="${car.name}"
+                                onerror="this.onerror=null;this.src='https://placehold.co/800x500/071124/0ea5e9?text=${encodeURIComponent(car.name)}';"
+                                class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#040a18] via-transparent to-black/30"></div>
+
+                            <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-[#030712]/85 text-sky-300 border border-sky-400/30 backdrop-blur-md">
+                                    ${car.category}
+                                </span>
+                                <span class="px-2 py-1 rounded-lg text-[10px] font-bold bg-blue-600/85 text-white">
+                                    ${car.year || 2024}
+                                </span>
+                            </div>
+
+                            <div class="absolute top-3 right-3">
+                                ${car.available
+                                    ? `<span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 backdrop-blur-md">● Tayyor</span>`
+                                    : `<span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/40 backdrop-blur-md">● Band</span>`
+                                }
+                            </div>
+                        </div>
+
+                        <div class="p-5 pb-3">
+                            <h3 class="font-display text-lg font-bold text-white group-hover:text-sky-300 transition truncate">${car.name}</h3>
+
+                            <!-- Texnik ko'rsatkichlar -->
+                            <div class="grid grid-cols-2 gap-2 mt-3.5 p-2.5 rounded-2xl bg-[#030712]/80 border border-sky-500/15 text-[11px] text-slate-300">
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-horse-head text-sky-400 w-3.5"></i>
+                                    <span>${car.hp || 200} ot kuchi</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-gears text-sky-400 w-3.5"></i>
+                                    <span>${car.trans}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-gas-pump text-sky-400 w-3.5"></i>
+                                    <span>${car.fuel}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-users text-sky-400 w-3.5"></i>
+                                    <span>${car.seats || 5} o'rindiq</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="px-5 pb-5 pt-2 flex items-center justify-between border-t border-sky-500/10">
+                        <div>
+                            <span class="text-[10px] text-slate-400 uppercase block">Kunlik ijara</span>
+                            <span class="font-display text-base sm:text-lg font-bold text-sky-400">${formatUZS(car.price)}</span>
+                        </div>
+                        <button onclick="openBookingModal(${car.id})" ${!car.available ? 'disabled' : ''}
+                            class="${car.available ? 'cyber-btn cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} px-4 py-2.5 rounded-xl font-bold text-xs text-white flex items-center gap-1.5">
+                            <i class="fa-solid fa-key"></i>
+                            ${car.available ? 'Ijaraga olish' : 'Band'}
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // ==================== 5. IJARA MODALI LOGIKASI ====================
+        function openBookingModal(carId) {
+            const car = fleet.find(c => c.id === carId);
+            if (!car) return;
+
+            activeBookingCar = car;
+            modalDays = 3;
+            modalWithDriver = false;
+
+            document.getElementById('bm-img').src = car.image;
+            document.getElementById('bm-cat').textContent = car.category;
+            document.getElementById('bm-name').textContent = car.name;
+            document.getElementById('bm-daily').textContent = formatUZS(car.price);
+
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('bm-date');
+            dateInput.value = today;
+            dateInput.min = today;
+
+            setDriverOption(false);
+            updateBookingModalPrice();
+
+            const modal = document.getElementById('booking-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBookingModal() {
+            const modal = document.getElementById('booking-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeBookingCar = null;
+        }
+
+        function adjustModalDays(delta) {
+            setModalDays(modalDays + delta);
+        }
+
+        function setModalDays(d) {
+            modalDays = Math.max(1, Math.min(30, d));
+            updateBookingModalPrice();
+        }
+
+        function setDriverOption(withDriver) {
+            modalWithDriver = withDriver;
+            const noDrv = document.getElementById('opt-no-driver');
+            const withDrv = document.getElementById('opt-with-driver');
+
+            if (!withDriver) {
+                noDrv.className = "cursor-pointer p-3 rounded-xl bg-sky-500/15 border border-sky-400 text-xs flex items-center gap-2.5 transition";
+                withDrv.className = "cursor-pointer p-3 rounded-xl bg-[#030712] border border-sky-500/20 text-xs flex items-center gap-2.5 transition";
+            } else {
+                withDrv.className = "cursor-pointer p-3 rounded-xl bg-sky-500/15 border border-sky-400 text-xs flex items-center gap-2.5 transition";
+                noDrv.className = "cursor-pointer p-3 rounded-xl bg-[#030712] border border-sky-500/20 text-xs flex items-center gap-2.5 transition";
+            }
+            updateBookingModalPrice();
+        }
+
+        function calcModalPrice() {
+            if (!activeBookingCar) return { raw: 0, final: 0, discount: 0 };
+            const driverDaily = modalWithDriver ? 250000 : 0;
+            const raw = (activeBookingCar.price + driverDaily) * modalDays;
+
+            let discount = 0;
+            if (modalDays >= 30) discount = 0.20;
+            else if (modalDays >= 15) discount = 0.15;
+            else if (modalDays >= 7) discount = 0.10;
+
+            const final = Math.round(raw * (1 - discount));
+            return { raw, final, discount };
+        }
+
+        function updateBookingModalPrice() {
+            if (!activeBookingCar) return;
+            document.getElementById('bm-days-slider').value = modalDays;
+            document.getElementById('bm-days-label').textContent = `${modalDays} kun`;
+
+            const { raw, final, discount } = calcModalPrice();
+            const discEl = document.getElementById('bm-discount-info');
+            const oldEl = document.getElementById('bm-old-price');
+
+            if (discount > 0) {
+                discEl.textContent = `-${Math.round(discount * 100)}% chegirma qo'llanildi!`;
+                discEl.classList.remove('hidden');
+                oldEl.textContent = formatUZS(raw);
+                oldEl.classList.remove('hidden');
+            } else {
+                discEl.classList.add('hidden');
+                oldEl.classList.add('hidden');
+            }
+            document.getElementById('bm-final-price').textContent = formatUZS(final);
+        }
+
+        function confirmBooking(e) {
+            e.preventDefault();
+            if (!activeBookingCar) return;
+
+            const customerName = document.getElementById('bm-cust-name').value.trim();
+            const customerPhone = document.getElementById('bm-cust-phone').value.trim();
+            const pickupDate = document.getElementById('bm-date').value;
+            const { final } = calcModalPrice();
+
+            const order = {
+                id: Date.now(),
+                customerName,
+                customerPhone,
+                carId: activeBookingCar.id,
+                carName: activeBookingCar.name,
+                days: modalDays,
+                withDriver: modalWithDriver,
+                pickupDate,
+                totalPrice: final,
+                status: "Yangi"
+            };
+
+            bookings.unshift(order);
+            syncStorage();
+            renderAdminBookings();
+
+            closeBookingModal();
+            document.getElementById('booking-form').reset();
+            notifyToast(`Buyurtma qabul qilindi! ${order.carName} (${modalDays} kun) sizni kutmoqda.`, 'success');
+        }
+
+        // ==================== 6. GMAIL ULASH VA ADMIN PANEL ====================
+        function openGmailModal() {
+            const modal = document.getElementById('gmail-auth-modal');
+            document.getElementById('auth-error-msg').classList.add('hidden');
+            document.getElementById('gmail-auth-form').reset();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('auth-gmail-input').focus(), 80);
+        }
+
+        function closeGmailModal() {
+            const modal = document.getElementById('gmail-auth-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function verifyGmailAdmin(e) {
+            e.preventDefault();
+            const gmail = document.getElementById('auth-gmail-input').value.trim().toLowerCase();
+            const code = document.getElementById('auth-code-input').value.trim();
+            const errBox = document.getElementById('auth-error-msg');
+
+            if ((gmail === 'rudaalmazyj' || gmail === 'rudaalmazyj@gmail.com') && code === '1234') {
+                isAdminLoggedIn = true;
+                sessionStorage.setItem('avtons_v2_admin', 'true');
+                errBox.classList.add('hidden');
+                closeGmailModal();
+                notifyToast("Gmail muvaffaqiyatli ulandi! Boshqaruv markazi ochildi.", "success");
+                switchMainView('admin');
+            } else {
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        function adminLogout() {
+            isAdminLoggedIn = false;
+            sessionStorage.removeItem('avtons_v2_admin');
+            notifyToast("Boshqaruv markazidan chiqildi.", "info");
+            switchMainView('showroom');
+        }
+
+        function switchMainView(view) {
+            if (view === 'admin' && !isAdminLoggedIn) {
+                openGmailModal();
+                return;
+            }
+
+            const showroom = document.getElementById('showroom-view');
+            const admin = document.getElementById('admin-dashboard-view');
+            const btnShow = document.getElementById('btn-view-showroom');
+            const btnGmail = document.getElementById('btn-view-gmail');
+
+            if (view === 'admin') {
+                showroom.classList.add('hidden');
+                admin.classList.remove('hidden');
+                btnGmail.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 flex items-center gap-2 transition";
+                btnShow.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/90 hover:bg-sky-500/15 text-slate-200 border border-sky-500/25 flex items-center gap-2 transition";
+                renderAdminBookings();
+                renderAdminFleet();
+                updateCountsAndStats();
+            } else {
+                admin.classList.add('hidden');
+                showroom.classList.remove('hidden');
+                btnShow.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 flex items-center gap-2 transition";
+                btnGmail.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/90 hover:bg-sky-500/15 text-slate-200 border border-sky-500/25 flex items-center gap-2 transition";
+                renderShowroomCars();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchAdminSection(sec) {
+            const ordSec = document.getElementById('adm-section-orders');
+            const fltSec = document.getElementById('adm-section-fleet');
+            const ordBtn = document.getElementById('adm-tab-orders');
+            const fltBtn = document.getElementById('adm-tab-fleet');
+
+            if (sec === 'orders') {
+                ordSec.classList.remove('hidden');
+                fltSec.classList.add('hidden');
+                ordBtn.className = "px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 text-slate-950 transition";
+                fltBtn.className = "px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-slate-300 hover:text-white border border-sky-500/25 transition";
+            } else {
+                fltSec.classList.remove('hidden');
+                ordSec.classList.add('hidden');
+                fltBtn.className = "px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 text-slate-950 transition";
+                ordBtn.className = "px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-slate-300 hover:text-white border border-sky-500/25 transition";
+            }
+        }
+
+        function updateCountsAndStats() {
+            // Toifa sonlari
+            document.getElementById('count-all').textContent = fleet.length;
+            document.getElementById('count-ekonom').textContent = fleet.filter(c => c.category === 'Ekonom').length;
+            document.getElementById('count-biznes').textContent = fleet.filter(c => c.category === 'Biznes').length;
+            document.getElementById('count-suv').textContent = fleet.filter(c => c.category === 'SUV / Krossover').length;
+            document.getElementById('count-sport').textContent = fleet.filter(c => c.category === 'Sport / Premium').length;
+
+            // Navigatsiya va Admin statistika
+            document.getElementById('nav-orders-count').textContent = bookings.length;
+            document.getElementById('adm-stat-orders').textContent = bookings.length;
+            document.getElementById('adm-stat-cars').textContent = fleet.length;
+
+            const activeCount = bookings.filter(b => b.status === 'Yangi' || b.status === 'Tasdiqlangan').length;
+            document.getElementById('adm-stat-active').textContent = activeCount;
+
+            const totalRev = bookings
+                .filter(b => b.status !== 'Bekor qilingan')
+                .reduce((acc, b) => acc + b.totalPrice, 0);
+            document.getElementById('adm-stat-revenue').textContent = formatUZS(totalRev);
+        }
+
+        function renderAdminBookings() {
+            const tbody = document.getElementById('adm-orders-table');
+            if (bookings.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">Hozircha buyurtmalar mavjud emas.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = bookings.map(b => {
+                let badge = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Yangi</span>`;
+                if (b.status === 'Tasdiqlangan') badge = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">Tasdiqlangan</span>`;
+                if (b.status === 'Yakunlangan') badge = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Yakunlangan</span>`;
+                if (b.status === 'Bekor qilingan') badge = `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">Bekor qilingan</span>`;
+
+                return `
+                    <tr class="hover:bg-sky-500/5 transition">
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-white">${b.customerName}</div>
+                            <div class="text-xs text-slate-400">${b.customerPhone}</div>
+                        </td>
+                        <td class="py-3.5 px-4 font-semibold text-sky-300">${b.carName}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="text-slate-200">${b.pickupDate}</div>
+                            <div class="text-[11px] text-sky-400 font-bold">${b.days} kun</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-slate-300">${b.withDriver ? 'Haydovchi bilan' : 'Haydovchisiz'}</td>
+                        <td class="py-3.5 px-4 font-display font-bold text-white">${formatUZS(b.totalPrice)}</td>
+                        <td class="py-3.5 px-4">${badge}</td>
+                        <td class="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="setBookingStatus(${b.id}, 'Tasdiqlangan')" title="Tasdiqlash" class="p-2 rounded-lg bg-sky-500/20 hover:bg-sky-500 text-sky-300 hover:text-slate-950 transition">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                            <button onclick="setBookingStatus(${b.id}, 'Yakunlangan')" title="Yakunlash" class="p-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 transition">
+                                <i class="fa-solid fa-flag-checkered"></i>
+                            </button>
+                            <button onclick="setBookingStatus(${b.id}, 'Bekor qilingan')" title="Bekor qilish" class="p-2 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 transition">
+                                <i class="fa-solid fa-ban"></i>
+                            </button>
+                            <button onclick="removeBooking(${b.id})" title="O'chirish" class="p-2 rounded-lg bg-rose-500/20 hover:bg-rose-600 text-rose-300 hover:text-white transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function setBookingStatus(id, status) {
+            const item = bookings.find(b => b.id === id);
+            if (item) {
+                item.status = status;
+                syncStorage();
+                renderAdminBookings();
+                notifyToast(`Buyurtma holati: "${status}"`, 'info');
+            }
+        }
+
+        function removeBooking(id) {
+            bookings = bookings.filter(b => b.id !== id);
+            syncStorage();
+            renderAdminBookings();
+            notifyToast("Buyurtma o'chirildi.", 'info');
+        }
+
+        // Avtoparkni qo'shish va tahrirlash
+        function saveCarFromAdmin(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-car-id').value;
+            const name = document.getElementById('f-car-name').value.trim();
+            const category = document.getElementById('f-car-cat').value;
+            const price = parseInt(document.getElementById('f-car-price').value, 10);
+            const hp = parseInt(document.getElementById('f-car-hp').value, 10) || 200;
+            const trans = document.getElementById('f-car-trans').value;
+            const fuel = document.getElementById('f-car-fuel').value;
+            const seats = parseInt(document.getElementById('f-car-seats').value, 10) || 5;
+            const year = parseInt(document.getElementById('f-car-year').value, 10) || 2024;
+            let image = document.getElementById('f-car-img').value.trim();
+
+            if (!image) {
+                image = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80";
+            }
+
+            if (editId) {
+                const idx = fleet.findIndex(c => c.id == editId);
+                if (idx !== -1) {
+                    fleet[idx] = { ...fleet[idx], name, category, price, hp, trans, fuel, seats, year, image };
+                    notifyToast(`"${name}" ma'lumotlari yangilandi!`, 'success');
+                }
+            } else {
+                fleet.unshift({
+                    id: Date.now(),
+                    name, category, price, hp, trans, fuel, seats, year,
+                    available: true,
+                    image
+                });
+                notifyToast(`"${name}" avtoparkka qo'shildi!`, 'success');
+            }
+
+            resetFleetForm();
+            syncStorage();
+            renderAdminFleet();
+            renderShowroomCars();
+        }
+
+        function startEditCar(id) {
+            const car = fleet.find(c => c.id === id);
+            if (!car) return;
+
+            document.getElementById('edit-car-id').value = car.id;
+            document.getElementById('f-car-name').value = car.name;
+            document.getElementById('f-car-cat').value = car.category;
+            document.getElementById('f-car-price').value = car.price;
+            document.getElementById('f-car-hp').value = car.hp || 200;
+            document.getElementById('f-car-trans').value = car.trans;
+            document.getElementById('f-car-fuel').value = car.fuel;
+            document.getElementById('f-car-seats').value = car.seats || 5;
+            document.getElementById('f-car-year').value = car.year || 2024;
+            document.getElementById('f-car-img').value = car.image;
+
+            document.getElementById('fleet-form-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i> Mashinani tahrirlash`;
+            document.getElementById('fleet-submit-btn').innerHTML = `<i class="fa-solid fa-floppy-disk mr-1.5"></i>O'zgarishlarni saqlash`;
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+        }
+
+        function resetFleetForm() {
+            document.getElementById('fleet-form').reset();
+            document.getElementById('edit-car-id').value = '';
+            document.getElementById('fleet-form-title').innerHTML = `<i class="fa-solid fa-plus-circle text-sky-400"></i> Yangi mashina qo'shish`;
+            document.getElementById('fleet-submit-btn').innerHTML = `<i class="fa-solid fa-check mr-1.5"></i>Avtoparkka saqlash`;
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+        }
+
+        function renderAdminFleet() {
+            const container = document.getElementById('adm-fleet-list');
+            container.innerHTML = fleet.map(car => `
+                <div class="p-3.5 rounded-2xl bg-[#030712]/90 border border-sky-500/20 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${car.image}" onerror="this.src='https://placehold.co/120x80/071124/0ea5e9?text=AVTO'" class="w-16 h-12 rounded-xl object-cover shrink-0">
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-xs sm:text-sm text-white truncate">${car.name}</h4>
+                            <p class="text-[11px] text-slate-400">${car.category} • <span class="text-sky-400 font-bold">${formatUZS(car.price)}</span></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="toggleFleetStatus(${car.id})" class="px-2 py-1 rounded-lg text-[10px] font-bold ${car.available ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">
+                            ${car.available ? 'Tayyor' : 'Band'}
+                        </button>
+                        <button onclick="startEditCar(${car.id})" title="Tahrirlash" class="p-2 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 transition">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button onclick="removeCarFromFleet(${car.id})" title="O'chirish" class="p-2 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white transition">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleFleetStatus(id) {
+            const car = fleet.find(c => c.id === id);
+            if (car) {
+                car.available = !car.available;
+                syncStorage();
+                renderAdminFleet();
+                renderShowroomCars();
+            }
+        }
+
+        function removeCarFromFleet(id) {
+            fleet = fleet.filter(c => c.id !== id);
+            syncStorage();
+            renderAdminFleet();
+            renderShowroomCars();
+            notifyToast("Avtomobil o'chirildi.", 'info');
+        }
+
+        function restoreDefaultFleet() {
+            fleet = [...INITIAL_FLEET];
+            syncStorage();
+            renderAdminFleet();
+            renderShowroomCars();
+            notifyToast("Boshlang'ich avtopark tiklandi.", 'success');
+        }
+
+        // ==================== 7. TOAST BILDIRISHNOMA ====================
+        function notifyToast(msg, type = 'success') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-sky-400';
+            const border = type === 'success' ? 'border-emerald-400/50' : 'border-sky-400/50';
+
+            el.className = `pointer-events-auto neo-glass ${border} px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 max-w-sm transition-all duration-300 translate-y-4 opacity-0`;
+            el.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span class="text-xs font-medium text-white">${msg}</span>`;
+            box.appendChild(el);
+
+            requestAnimationFrame(() => el.classList.remove('translate-y-4', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        // Ishga tushirish
+        window.addEventListener('DOMContentLoaded', () => {
+            updateSidebarCalc();
+            updateCountsAndStats();
+            renderShowroomCars();
+        });
+    </script>
+</body>
+</html>
